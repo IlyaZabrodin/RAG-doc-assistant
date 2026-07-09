@@ -60,7 +60,7 @@ ollama pull qwen2.5:7b
 docker compose up -d qdrant
 
 # 3. Python-окружение
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # 4. Запуск API + UI  →  http://localhost:8000

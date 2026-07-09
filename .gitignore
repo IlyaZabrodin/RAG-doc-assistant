@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+
+# user documents & artifacts
+data/docs/*
+!data/docs/.gitkeep
+eval_results/
+qdrant_storage/
+.hf_cache/
+BACKLOG.md

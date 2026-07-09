@@ -1,0 +1,55 @@
+[project]
+name = "ragdoc"
+version = "0.1.0"
+description = "Talk-to-Your-Docs: RAG assistant with automated quality evaluation (RAGAS)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "qdrant-client>=1.12,<1.13",  # pinned to match the qdrant server image in docker-compose.yml
+    "sentence-transformers>=3.2",
+    "pypdf>=5.1",
+    "httpx>=0.27",
+    "python-multipart>=0.0.17",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Heavy deps used only by scripts/evaluate.py — kept out of the API Docker image.
+eval = [
+    "ragas>=0.2.6,<0.3",
+    "langchain-community<0.4",  # ragas 0.2.x imports langchain_community.chat_models.vertexai,
+                                # removed in 0.4+ ("sunset" package) — pin below that
+    "langchain-ollama>=0.2",
+    "langchain-openai>=0.2",
+    "langchain-huggingface>=0.1",
+    "pandas>=2.2",
+]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.7",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ragdoc = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

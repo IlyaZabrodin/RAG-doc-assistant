@@ -1,0 +1,3 @@
+# Single source of truth for dependencies is pyproject.toml.
+# This file exists for the classic `pip install -r requirements.txt` workflow.
+-e .[eval,dev]

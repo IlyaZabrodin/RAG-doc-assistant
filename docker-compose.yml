@@ -1,0 +1,48 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    healthcheck:
+      # Qdrant image has no curl/wget; TCP check via bash is enough for liveness.
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      RAG_QDRANT_URL: http://qdrant:6333
+      # Ollama runs on the host by default (uses host GPU / already-pulled models).
+      # To run Ollama in Docker instead: --profile ollama and change this URL
+      # to http://ollama:11434.
+      RAG_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # host access from Linux containers
+    volumes:
+      - ./data:/app/data
+      - hf_cache:/app/.hf_cache   # embedding model downloaded once, then cached
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
+  # Optional: fully containerized Ollama (CPU). Start with:
+  #   docker compose --profile ollama up
+  #   docker compose exec ollama ollama pull qwen2.5:7b
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+volumes:
+  qdrant_storage:
+  hf_cache:
+  ollama_models:

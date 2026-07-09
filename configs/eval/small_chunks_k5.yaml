@@ -1,0 +1,6 @@
+# Hypothesis: smaller, denser chunks + wider retrieval improve
+# context precision on fact-lookup questions.
+name: small_chunks_k5
+chunk_size: 400
+chunk_overlap: 80
+top_k: 5

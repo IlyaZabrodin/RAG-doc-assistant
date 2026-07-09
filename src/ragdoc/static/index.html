@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Doc Assistant</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #181b24; --border: #2a2f3d;
+    --text: #e6e8ee; --muted: #8b91a3; --accent: #6c9ef8; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+  header {
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  #stats { color: var(--muted); font-size: 13px; margin-left: auto; }
+  main { flex: 1; max-width: 860px; width: 100%; margin: 0 auto; padding: 24px; }
+
+  .upload {
+    background: var(--panel); border: 1px dashed var(--border); border-radius: 10px;
+    padding: 14px 18px; display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+  }
+  .upload input[type=file] { color: var(--muted); font-size: 13px; }
+  button {
+    background: var(--accent); color: #0b1020; border: 0; border-radius: 8px;
+    padding: 8px 16px; font-weight: 600; cursor: pointer; font-size: 14px;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  #upload-status { font-size: 13px; color: var(--ok); }
+
+  #chat { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+  .msg { padding: 12px 16px; border-radius: 10px; white-space: pre-wrap; }
+  .msg.user { background: #223052; align-self: flex-end; max-width: 80%; }
+  .msg.bot  { background: var(--panel); border: 1px solid var(--border); }
+  .msg.bot .cite { color: var(--accent); font-weight: 600; }
+
+  .sources { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .source {
+    font-size: 13px; color: var(--muted); background: #131722;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+  }
+  .source b { color: var(--text); }
+  .source .snippet { display: none; margin-top: 6px; white-space: pre-wrap; }
+  .source.open .snippet { display: block; }
+
+  form#ask-form { display: flex; gap: 10px; position: sticky; bottom: 24px; }
+  #question {
+    flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 12px 14px; font-size: 15px; outline: none;
+  }
+  #question:focus { border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 RAG Doc Assistant</h1>
+  <span id="stats">loading…</span>
+</header>
+
+<main>
+  <div class="upload">
+    <input type="file" id="files" multiple accept=".pdf,.txt,.md">
+    <button id="upload-btn">Index files</button>
+    <span id="upload-status"></span>
+  </div>
+
+  <div id="chat"><p class="hint">Upload documents, then ask a question. Answers cite their sources.</p></div>
+
+  <form id="ask-form">
+    <input id="question" placeholder="Ask about your documents…" autocomplete="off">
+    <button id="ask-btn" type="submit">Ask</button>
+  </form>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+
+async function refreshStats() {
+  try {
+    const r = await fetch("/api/stats");
+    const s = await r.json();
+    document.getElementById("stats").textContent =
+      `${s.points_count} chunks · ${s.llm_provider}/${s.llm_model}`;
+  } catch { document.getElementById("stats").textContent = "api offline"; }
+}
+refreshStats();
+
+function addMessage(cls, html) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.innerHTML = html;
+  chat.appendChild(div);
+  div.scrollIntoView({behavior: "smooth"});
+  return div;
+}
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+// Highlight [n] citations in the answer text.
+const withCites = s => esc(s).replace(/\[(\d+)\]/g, '<span class="cite">[$1]</span>');
+
+document.getElementById("upload-btn").onclick = async () => {
+  const input = document.getElementById("files");
+  if (!input.files.length) return;
+  const fd = new FormData();
+  for (const f of input.files) fd.append("files", f);
+  const btn = document.getElementById("upload-btn"), st = document.getElementById("upload-status");
+  btn.disabled = true; st.textContent = "indexing… (embeds every chunk, may take a while)";
+  try {
+    const r = await fetch("/api/documents", {method: "POST", body: fd});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    st.textContent = `✓ ${data.files.length} file(s), ${data.chunks_indexed} chunks indexed`;
+    refreshStats();
+  } catch (e) { st.textContent = "✗ " + e.message; }
+  btn.disabled = false;
+};
+
+document.getElementById("ask-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const q = document.getElementById("question").value.trim();
+  if (!q) return;
+  document.getElementById("question").value = "";
+  addMessage("user", esc(q));
+  const pending = addMessage("bot", "thinking…");
+  const btn = document.getElementById("ask-btn");
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/ask", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question: q}),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    let html = withCites(data.answer);
+    if (data.sources.length) {
+      html += '<div class="sources">' + data.sources.map(s =>
+        `<div class="source" onclick="this.classList.toggle('open')">
+           <b>[${s.ref}]</b> ${esc(s.source)}${s.page ? ", p. " + s.page : ""}
+           · score ${s.score.toFixed(3)}
+           <div class="snippet">${esc(s.text)}</div>
+         </div>`).join("") + "</div>";
+    }
+    pending.innerHTML = html;
+  } catch (e) { pending.innerHTML = "⚠ " + esc(e.message); }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>

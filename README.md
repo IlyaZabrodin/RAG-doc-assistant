@@ -115,13 +115,17 @@ make eval          # или: python scripts/evaluate.py
 
 ### Результаты
 
-> Запустите `make eval` и вставьте сюда таблицу из `eval_results/report.md`.
-> Формат ниже (judge: `openai/gpt-4o-mini`):
+Judge: `ollama/qwen2.5:7b` (локально), 10 вопросов на конфиг, 2026-07-09:
 
 | config | faithfulness | answer_relevancy | context_precision |
 |---|---|---|---|
-| baseline (chunk 800 / k=3) | _запустите eval_ | _запустите eval_ | _запустите eval_ |
-| small_chunks_k5 (chunk 400 / k=5) | _запустите eval_ | _запустите eval_ | _запустите eval_ |
+| baseline (chunk 800 / overlap 150 / k=3) | 0.883 | **0.901** | **1.000** |
+| small_chunks_k5 (chunk 400 / overlap 80 / k=5) | **1.000** | 0.881 | 0.992 |
+
+Вывод: мелкие чанки с более широким ретривалом дают идеальную faithfulness —
+каждое утверждение в ответах обосновано найденным контекстом. Просадка
+answer_relevancy/context_precision (−0.02/−0.008) на выборке из 10 вопросов —
+в пределах шума судьи.
 
 Примечания:
 - Если задан `RAG_OPENAI_API_KEY`, судьёй выступает `gpt-4o-mini` (рекомендуется

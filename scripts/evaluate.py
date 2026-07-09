@@ -18,6 +18,13 @@ README numbers prefer the cloud judge (one run costs a few cents).
 Usage:
     python scripts/evaluate.py                       # all configs in configs/eval
     python scripts/evaluate.py --configs configs/eval/baseline.yaml
+    python scripts/evaluate.py --fresh               # ignore answer checkpoints
+
+Generated answers are checkpointed per question to
+``eval_results/samples_<config>.json`` — if a run dies mid-config (e.g. the
+local Ollama judge gets OOM-killed), the next run resumes from the last
+answered question instead of starting over. Pass ``--fresh`` after changing
+a config's parameters, otherwise stale checkpointed answers will be scored.
 """
 
 import argparse
@@ -111,21 +118,54 @@ def build_judge(settings: Settings):
     return LangchainLLMWrapper(judge_llm), LangchainEmbeddingsWrapper(embeddings), judge_name
 
 
+def ask_with_retry(pipeline: RAGPipeline, question: str, attempts: int = 4):
+    """Retry transient LLM failures (e.g. Ollama 500 right after an OOM restart).
+
+    Backoff is generous on purpose: after the OOM-killer takes Ollama down,
+    the service needs time to come back and reload the model.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return pipeline.ask(question)
+        except Exception:
+            if attempt == attempts:
+                raise
+            delay = 15.0 * 2 ** (attempt - 1)
+            logger.warning(
+                "ask() failed (attempt %d/%d), retrying in %.0fs",
+                attempt, attempts, delay, exc_info=True,
+            )
+            time.sleep(delay)
+
+
 def run_config(
-    cfg: EvalConfig, base_settings: Settings, dataset: list[dict], corpus: Path
+    cfg: EvalConfig, base_settings: Settings, dataset: list[dict], corpus: Path,
+    checkpoint: Path,
 ) -> list[dict]:
-    """Index the corpus and answer all questions through the real pipeline."""
+    """Index the corpus and answer all questions through the real pipeline.
+
+    Answers are checkpointed to ``checkpoint`` after every question, so an
+    interrupted run resumes where it stopped instead of re-answering from 1.
+    """
     logger.info("=== config '%s': chunk_size=%d overlap=%d top_k=%d ===",
                 cfg.name, cfg.chunk_size, cfg.chunk_overlap, cfg.top_k)
+
+    samples: list[dict] = []
+    if checkpoint.exists():
+        samples = json.loads(checkpoint.read_text())
+        logger.info("Resuming '%s' from checkpoint: %d/%d answers done",
+                    cfg.name, len(samples), len(dataset))
+        if len(samples) >= len(dataset):
+            return samples
+
     pipeline = build_pipeline(base_settings, cfg)
     n_chunks = pipeline.ingest_path(corpus, recreate=True)
     logger.info("Indexed %d chunks", n_chunks)
 
-    samples = []
-    for i, row in enumerate(dataset, start=1):
+    for i, row in enumerate(dataset[len(samples):], start=len(samples) + 1):
         question = row["question"]
         logger.info("[%d/%d] %s", i, len(dataset), question[:80])
-        response = pipeline.ask(question)
+        response = ask_with_retry(pipeline, question)
         samples.append(
             {
                 "user_input": question,
@@ -134,6 +174,7 @@ def run_config(
                 "reference": row["reference"],
             }
         )
+        checkpoint.write_text(json.dumps(samples, ensure_ascii=False, indent=2))
     return samples
 
 
@@ -188,6 +229,10 @@ def main() -> int:
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    parser.add_argument(
+        "--fresh", action="store_true",
+        help="ignore existing answer checkpoints and regenerate from scratch",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -207,8 +252,11 @@ def main() -> int:
     summary: dict[str, dict[str, float]] = {}
 
     for cfg in configs:
+        checkpoint = RESULTS_DIR / f"samples_{cfg.name}.json"
+        if args.fresh:
+            checkpoint.unlink(missing_ok=True)
         try:
-            samples = run_config(cfg, base_settings, dataset, args.corpus)
+            samples = run_config(cfg, base_settings, dataset, args.corpus, checkpoint)
             df = score_with_ragas(samples, judge_llm, judge_embeddings)
         except Exception:
             logger.exception("config '%s' failed, skipping (previous results kept)", cfg.name)

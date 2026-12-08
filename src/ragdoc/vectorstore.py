@@ -5,6 +5,7 @@ of Chunk/ScoredChunk. Swapping the vector DB means rewriting one file.
 """
 
 import logging
+from collections.abc import Iterator
 
 from qdrant_client import QdrantClient, models
 
@@ -92,3 +93,25 @@ class QdrantStore:
         if not self._client.collection_exists(self.collection):
             return 0
         return self._client.count(self.collection, exact=True).count
+
+    def iter_chunks(self) -> Iterator[Chunk]:
+        """Read lexical candidates from the same collection as dense search."""
+        if not self._client.collection_exists(self.collection):
+            return
+        offset = None
+        while True:
+            points, offset = self._client.scroll(
+                collection_name=self.collection, offset=offset, limit=256, with_payload=True,
+                with_vectors=False,
+            )
+            for point in points:
+                payload = point.payload or {}
+                yield Chunk(
+                    chunk_id=str(point.id),
+                    doc_id=payload.get("doc_id", ""),
+                    source=payload.get("source", "unknown"),
+                    page=payload.get("page"),
+                    text=payload.get("text", ""),
+                )
+            if offset is None:
+                break

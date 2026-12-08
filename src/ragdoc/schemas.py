@@ -31,7 +31,7 @@ class Chunk(BaseModel):
 
 
 class ScoredChunk(Chunk):
-    """Chunk returned by vector search, with cosine similarity score."""
+    """Ranked chunk with a score in the active retriever's units."""
 
     score: float
 
@@ -64,6 +64,9 @@ class IngestResponse(BaseModel):
 class StatsResponse(BaseModel):
     collection: str
     points_count: int
+    retrieval_mode: str
+    top_k: int
+    reranker_enabled: bool
     embedding_model: str
     llm_provider: str
     llm_model: str

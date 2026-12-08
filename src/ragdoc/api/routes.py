@@ -40,9 +40,14 @@ async def stats(request: Request) -> StatsResponse:
     return StatsResponse(
         collection=pipeline.store.collection,
         points_count=count,
+        retrieval_mode=pipeline.retrieval_mode,
+        top_k=pipeline.top_k,
+        reranker_enabled=pipeline.reranker is not None,
         embedding_model=settings.embedding_model,
         llm_provider=settings.llm_provider,
-        llm_model=settings.llm_model if settings.llm_provider == "ollama" else settings.openai_model,
+        llm_model=(
+            settings.llm_model if settings.llm_provider == "ollama" else settings.openai_model
+        ),
     )
 
 
@@ -65,7 +70,8 @@ async def upload_documents(request: Request, files: list[UploadFile]) -> IngestR
         if suffix not in SUPPORTED_EXTENSIONS:
             raise HTTPException(
                 status_code=415,
-                detail=f"Unsupported file type {suffix!r}. Supported: {sorted(SUPPORTED_EXTENSIONS)}",
+                detail=f"Unsupported file type {suffix!r}. "
+                f"Supported: {sorted(SUPPORTED_EXTENSIONS)}",
             )
         target = docs_dir / Path(file.filename).name  # strip any client-sent path
         with target.open("wb") as out:

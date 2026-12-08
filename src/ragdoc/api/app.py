@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI):
     """Load heavy resources (embedding model) once per process, at startup."""
     settings = get_settings()
     app.state.pipeline = RAGPipeline.from_settings(settings)
+    app.state.pipeline.store.ensure_collection()
     app.state.settings = settings
     yield
 

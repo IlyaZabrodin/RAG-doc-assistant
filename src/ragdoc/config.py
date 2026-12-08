@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ragdoc.retrieval import RetrievalMode
+
 
 class Settings(BaseSettings):
     """Central configuration for the whole service."""
@@ -38,6 +40,9 @@ class Settings(BaseSettings):
     collection: str = "documents"
 
     # --- Chunking / retrieval ---
+    retrieval_mode: RetrievalMode = "dense"
+    reranker_model: str | None = None
+    reranker_revision: str | None = None
     chunk_size: int = 800
     chunk_overlap: int = 150
     top_k: int = 4

@@ -1,0 +1,72 @@
+{
+  "corpus_revision": "77ec3f5884ae59a59fa96e2711209e6f0a3f238a",
+  "corpus_sha256": {
+    "manage-data/bulk-upload.md": "ec71dbf97a443bcf9d4179c86c1a51c85d957c837b080bd7a9500e5b44acf58f",
+    "manage-data/collections.md": "2ba07514e399149b8cde5540bffec2904aa7301917bf0edc78616a075422dff9",
+    "manage-data/indexing.md": "79d208eb7f762b6a8d4ccce90a18eb6d4de3f42bec55823e217b7aaac0d56328",
+    "manage-data/multitenancy.md": "5807cc2ca6a1bf88db399c06558ca023ed5535daab08a7d7f2ad1534b9196db4",
+    "manage-data/payload.md": "af0310fbb0f1bd24794c4c0fd315e1867af3586c3034cab184c9a9193216dc6a",
+    "manage-data/points.md": "7261e0693214ce66007b2aaaef4fc6e20533d86cccc5d3b6debbea19896c116a",
+    "manage-data/quantization.md": "33c4b181bb5ffaa8835d178d4d28eec3deebad97b9c0b58971540016db564425",
+    "manage-data/storage.md": "5a23c0307164ab5a9d9933ece7fa42549062bb597eb89b4d3beb38325536cf7b",
+    "manage-data/vectors.md": "1997614040f05f3c4f3c7d2ea3e3289497c70fcf7fea99cbf874cc592c5c9e84",
+    "search/explore.md": "8951c55be1bc1fc004a0fcf4cbc5779b019d4696ee97ce49eb792bed76466346",
+    "search/filtering.md": "dc8729983a7b0ae7370e23f6462a7c22bf8d1dc8f41204a22b3ffb27771a7185",
+    "search/geo-search.md": "d0d291a7508e1eff21729e23a9ab61d748a092866c27367292f5e3aa3030e5b1",
+    "search/hybrid-queries.md": "8368aca09a4fd0d454f15f5ac744dabda60a5ccdbf69fb0d73a5d8dba74b14db",
+    "search/low-latency-search.md": "a21a673777a90cc123ae3b0e880042b3c002ea5f561501610b34c393f535949e",
+    "search/search-relevance.md": "d955ceae646cef2997dd217b3ffe439a3cbe7cb866e9cea8ce3183daccadd359",
+    "search/search.md": "324203c4949dda2dbea7adcf69302c27be70f5eaafeac84ff71ce3a392cb3836",
+    "search/text-search/full-text-search.md": "bb49ebe7782925e494e5ecc5670fff30637e59203bb2a833808e251c2eee832b",
+    "search/text-search/hybrid-search.md": "264a86c261d2b77ef5d7b78d48b5b51e99ce0dadfae4752a189954287322cb56",
+    "search/text-search/sparse-vector-search.md": "1c9866ddbfd59b7f61065430083fd93c34251ede6181362fd4b1e652ab620cc0",
+    "search/text-search/text-filtering.md": "277642a900ea2fa08e0bf1112a8f7fef6f3e3c434e05e33a877e501928fcf1b2"
+  },
+  "collection": "eval__dense_qdrant_v2",
+  "chunks": 563,
+  "qdrant": "1.12.4",
+  "embedder": {
+    "model": "intfloat/multilingual-e5-small",
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "device": "CPU"
+  },
+  "generator_options": {
+    "temperature": 0.0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 160
+  },
+  "generator_model": "qwen2.5:7b",
+  "generator_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+  "ollama_version": "0.12.11",
+  "embedding_device": "cpu",
+  "modes": [
+    "dense",
+    "bm25",
+    "rrf",
+    "minilm"
+  ],
+  "top_k": 4,
+  "evidence_char_cap": 4096,
+  "rrf_per_branch": 20,
+  "rrf_rank_constant": 60,
+  "bm25_k1": 1.2,
+  "bm25_b": 0.75,
+  "sha256": {
+    "configs/eval/qdrant_v2/dense.yaml": "b2a1db800b59ced9daf4a1cb62e6103f6d961113449428ebc35d47b3362476bc",
+    "configs/eval/qdrant_v2/reranked.yaml": "e910e51c52c2202d04a5a5c10104cb1358c0e0d40767fabe01e9a571d7806176",
+    "configs/eval/qdrant_v2/e2e_protocol.md": "45e32a11b8f4abd4338cc12744b692ead30c4a1ad6f8ed8e325d3d646836a16a",
+    "configs/eval/qdrant_v2/final_protocol.md": "d2aede9b8979b6294cd724ba0bb303fadd4c70cfd46ecda7318f401a13b7d5dd",
+    "data/eval/qdrant_v2/test.jsonl": "bf3a2835755461ce054337b5bcaeb1e88218cf16ab614208b320fb90b2761ef3",
+    "data/eval/qdrant_v2/sources.txt": "6044a332ce61f83b544d65da864c3eb82b67c69c868059b18af404477758f686",
+    "src/ragdoc/pipeline.py": "fd7a10b9d43d5eb7552aa26b0424045c4fd3af99fc2014a8af58080bca0b15a4",
+    "src/ragdoc/embeddings.py": "1ffeb74642aa23a9fe3b180a144691ffa4dcf0c7c7613a6759e4cd48c91eb32e",
+    "src/ragdoc/prompts.py": "15dc642edc4099e8d1430e70afa15be872406fe5106ec2b8624936ea85da692f",
+    "src/ragdoc/retrieval.py": "738ee8cc291b1d57c9e5566626e533f4b5d3026034cb96c0ab698b3e8383fde3",
+    "src/ragdoc/reranker.py": "a9d4f2e49723b4c6362dbce0e1dee93c502e263f9f4ffaacbe8d5f53d815af5a",
+    "src/ragdoc/vectorstore.py": "0824323d668ac4bcc7723bc6c243b0139f5eab22bbcc1c3992cd5322ece98277",
+    "src/ragdoc/ingestion/chunker.py": "697c98cee6e0d5a493548b62d120e58fe4aeaf741b4692afe16977236f69de8d",
+    "src/ragdoc/ingestion/loaders.py": "527bcc9156727413f8c6ec94589549d159933f6629e5839314ce63b55a635840",
+    "scripts/run_e2e_dev.py": "d2f8404e3b787cb3cc7c178a5251186802d0f4c61d80867e7fe294a76db359ce"
+  }
+}

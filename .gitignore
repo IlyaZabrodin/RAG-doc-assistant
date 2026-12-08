@@ -11,6 +11,7 @@ venv/
 data/docs/*
 !data/docs/.gitkeep
 eval_results/
+data/eval/qdrant_v2/corpus/
 qdrant_storage/
 .hf_cache/
 BACKLOG.md

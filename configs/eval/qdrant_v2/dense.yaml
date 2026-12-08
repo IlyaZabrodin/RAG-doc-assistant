@@ -1,0 +1,6 @@
+# Match the current service defaults for the v2 dense baseline.
+name: dense_qdrant_v2
+chunk_size: 800
+chunk_overlap: 150
+top_k: 4
+embedding_model: intfloat/multilingual-e5-small
